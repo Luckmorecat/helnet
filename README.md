@@ -57,7 +57,7 @@ npx wrangler login
 npx wrangler d1 create helnet
 ```
 
-The command prints a `database_id`. If it offers to change the configuration for you, answer no. Open `wrangler.jsonc` and put the ID in place of `00000000-0000-0000-0000-000000000000`. The ID is not a password and is useless without access to your account, but if your copy of the repository is public you may prefer not to commit this change.
+The command prints a `database_id`. If it offers to change the configuration for you, answer no. Open `wrangler.jsonc` and put your ID in place of the `database_id` that is there. The ID is not a password and is useless without access to the Cloudflare account it belongs to.
 
 Then create the tables:
 

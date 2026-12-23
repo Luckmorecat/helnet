@@ -13,8 +13,8 @@
     {
       "binding": "DB",
       "database_name": "helnet",
-      // Replace with the ID printed by `npx wrangler d1 create helnet` (see README).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // The owner's database. For your own copy, use the ID printed by `npx wrangler d1 create helnet` (see README).
+      "database_id": "161b8bf9-5e93-4f87-a869-556d5bb27920",
       "migrations_dir": "migrations"
     }
   ],

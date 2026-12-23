@@ -117,6 +117,17 @@ If any of them is missing or wrong, the app refuses everything.
 
 Sometimes the page says that the session has ended. Reload it and sign in again.
 
+## Publish updates automatically
+
+Cloudflare can build and publish the app each time you push to `main`. In the dashboard open **Workers & Pages → helnet → Settings → Builds**, choose **Connect**, pick the repository and the `main` branch, and enter:
+
+| Setting | Value |
+| --- | --- |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+
+Everything pushed to `main` then goes live, so run `npm test` first. The three sign-in secrets stay in place. The build does not change the database: when an update adds a file to `migrations`, run `npm run db:remote` before you push.
+
 ## First steps in the app
 
 If you start in the middle of a year, open **Settings** and enter the opening total: the income and tax for the earlier quarters from your last declaration. Then add each payment from the next quarter on. Quarters inside the opening total count as already declared and paid.

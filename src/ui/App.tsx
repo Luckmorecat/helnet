@@ -6,10 +6,10 @@ import type { AppData } from '../shared/model'
 import { api } from './api'
 import { Icon, type IconName } from './components/icons'
 import { LANGUAGES, setLanguage } from './i18n'
-import { CalendarPage } from './pages/CalendarPage'
 import { HistoryPage } from './pages/HistoryPage'
 import { QuarterPage } from './pages/QuarterPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { CalendarPrototypes } from './prototypes/calendar'
 import { fillMissingRates } from './rates'
 import { parseRoute, useHash, type Route } from './router'
 import { errorCode, StoreContext } from './store'
@@ -46,7 +46,7 @@ function Page({ route }: { route: Route }) {
     case 'history':
       return <HistoryPage />
     case 'calendar':
-      return <CalendarPage />
+      return <CalendarPrototypes variant={route.variant} />
     case 'settings':
       return <SettingsPage initialYear={route.year} key={route.year} />
     case 'quarter':

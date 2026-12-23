@@ -59,6 +59,8 @@ npx wrangler d1 create helnet
 
 The command prints a `database_id`. If it offers to change the configuration for you, answer no. Open `wrangler.jsonc` and put your ID in place of the `database_id` that is there. The ID is not a password and is useless without access to the Cloudflare account it belongs to.
 
+In the same file, remove `routes` and set `workers_dev` to `true` to use the free `workers.dev` address. To use a domain that is in your Cloudflare account, put your own address in `routes` instead, and use it wherever the steps below say `workers.dev`.
+
 Then create the tables:
 
 ```sh

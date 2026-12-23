@@ -1,23 +1,23 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { addDays, quarterIndex, quarterOf } from '../../../../shared/dates'
-import type { CalendarEntry } from '../../../../shared/ledger'
-import { useFormats } from '../../../format'
-import { quarterHref } from '../../../router'
-import { daysBetween, entryKey, useRemark, useShortTitle } from '../shared'
+import { addDays, daysBetween, quarterIndex, quarterOf } from '../../shared/dates'
+import type { CalendarEntry } from '../../shared/ledger'
+import { useFormats } from '../format'
+import { quarterHref } from '../router'
 import { DayMark } from './DayMark'
 import { columnOf, daysOf, monthIndex, monthOf, range } from './months'
-import { markOf, type Plan } from './plan'
-import { useDayFormats, useTexts } from './texts'
+import { dayOf, entryKey, markOf, type Plan } from './plan'
+import { useRemark } from './useRemark'
 
 const A_MONDAY = '2026-01-05'
 
-/** The day after today would have its word printed over "Today", so it goes without. */
-const hasRoomForWord = (today: string, dueDay: string) => daysBetween(today, dueDay) > 1 || columnOf(dueDay) === 0
+/** A day close to today in the same week would have its word printed over "Today", so it goes without. */
+const hasRoomForWord = (today: string, dueDay: string) =>
+  daysBetween(today, dueDay) > 2 || columnOf(dueDay) < columnOf(today)
 
 function dayClasses(date: string, { today, runway, due, dueDay }: Plan): string {
   const column = columnOf(date)
-  const classes = ['cal-a-day']
+  const classes = ['calendar-day']
   if (date < today) classes.push('past')
   if (column > 4) classes.push('weekend')
   if (column === 0) classes.push('first')
@@ -40,14 +40,13 @@ interface GridProps {
 }
 
 function Grid({ month, plan, entries, active, onActive }: GridProps) {
-  const texts = useTexts()
-  const formats = useDayFormats()
-  const shortTitle = useShortTitle()
+  const { t } = useTranslation()
+  const format = useFormats()
   const { today, due, dueDay } = plan
 
   const wordOf = (date: string) => {
-    if (date === today) return texts.today
-    return due && date === dueDay && hasRoomForWord(today, date) ? shortTitle(due.kind) : null
+    if (date === today) return t('calendar.today')
+    return due && date === dueDay && hasRoomForWord(today, date) ? t(`deadlineShort.${due.kind}`) : null
   }
   const kindOf = (date: string) => {
     if (date === dueDay) return 'due'
@@ -56,10 +55,10 @@ function Grid({ month, plan, entries, active, onActive }: GridProps) {
   }
 
   return (
-    <div className="cal-a-grid" aria-hidden="true">
+    <div className="calendar-grid" aria-hidden="true">
       {range(0, 6).map((offset) => (
-        <span key={offset} className="cal-a-weekday">
-          {formats.weekday(addDays(A_MONDAY, offset))}
+        <span key={offset} className="calendar-weekday">
+          {format.weekday(addDays(A_MONDAY, offset))}
         </span>
       ))}
       {daysOf(month).map((date, i) => {
@@ -75,7 +74,7 @@ function Grid({ month, plan, entries, active, onActive }: GridProps) {
             onMouseLeave={kind && (() => onActive(null))}
           >
             <DayMark day={String(i + 1)} kind={kind} isToday={date === today} isActive={date === active} />
-            {word && <span className={date === today ? 'cal-a-word today' : 'cal-a-word'}>{word}</span>}
+            {word && <span className={date === today ? 'calendar-word today' : 'calendar-word'}>{word}</span>}
           </span>
         )
       })}
@@ -92,19 +91,19 @@ interface RowProps {
 
 function Row({ entry, plan, isActive, onActive }: RowProps) {
   const { t } = useTranslation()
-  const texts = useTexts()
   const format = useFormats()
-  const formats = useDayFormats()
   const remark = useRemark()(entry)
   const { date, finishBy, status, amount } = entry
   // The router has no page for a quarter that has not started.
   const canOpen = quarterIndex(entry) <= quarterIndex(quarterOf(plan.today))
   const title = t(`deadline.${entry.kind}`)
-  const hasAmount = amount !== null && status !== 'untracked'
+  const isTracked = status !== 'untracked'
+  // Before a quarter starts its tax is not known, which needs no mention. After that it is worth a dash.
+  const isUnknown = amount === null && canOpen && !entry.covered
   const isFridayPassed = finishBy !== null && finishBy < plan.today
   return (
     <li
-      className={isActive ? `cal-a-row ${status} active` : `cal-a-row ${status}`}
+      className={isActive ? `calendar-row ${status} active` : `calendar-row ${status}`}
       onMouseEnter={() => onActive(date)}
       onMouseLeave={() => onActive(null)}
       onFocus={() => onActive(date)}
@@ -112,53 +111,55 @@ function Row({ entry, plan, isActive, onActive }: RowProps) {
     >
       <time dateTime={date}>
         <span aria-hidden="true">
-          <DayMark day={String(Number(date.slice(8)))} kind={markOf(entry, plan)} isToday={date === plan.today} />
+          <DayMark day={dayOf(date)} kind={markOf(entry, plan)} isToday={date === plan.today} />
         </span>
-        <span className="cal-a-sr">{formats.weekdayDate(date)}</span>
+        <span className="visually-hidden">{format.weekdayDate(date)}</span>
       </time>
       <div>
         <p>
           {canOpen ? <a href={quarterHref(entry)}>{title}</a> : title}{' '}
-          <span className="cal-a-quarter">{t('calendar.forQuarter', { quarter: entry.quarter, year: entry.year })}</span>
+          <span className="calendar-quarter">{t('calendar.forQuarter', { quarter: entry.quarter, year: entry.year })}</span>
         </p>
-        <p className="cal-a-row-facts">
-          {hasAmount && <span className="cal-a-money">{format.money(amount)}</span>}
-          {hasAmount && remark && <span>{remark}</span>}
-          <span className={status === 'upcoming' ? 'cal-a-sr' : 'cal-a-status'}>{t(`deadlineStatus.${status}`)}</span>
+        <p className="calendar-row-facts">
+          {isTracked && amount !== null && <span className="calendar-money">{format.money(amount)}</span>}
+          {isTracked && isUnknown && <span className="calendar-money">—</span>}
+          {isTracked && remark && <span>{remark}</span>}
+          <span className={status === 'upcoming' ? 'visually-hidden' : 'calendar-status'}>{t(`deadlineStatus.${status}`)}</span>
         </p>
         {finishBy && status === 'upcoming' && (
-          <p className="cal-a-note">
+          <p className="calendar-note">
             {isFridayPassed
-              ? texts.fridayPassed(formats.weekdayDate(finishBy))
+              ? t('calendar.fridayPassed', { date: format.weekdayDate(finishBy) })
               : t('calendar.finishBy', { date: format.dayMonth(finishBy) })}
           </p>
         )}
-        {entry.incomplete && <p className="cal-a-note">{t('calendar.incomplete')}</p>}
+        {entry.incomplete && <p className="calendar-note">{t('calendar.incomplete')}</p>}
       </div>
     </li>
   )
 }
 
-export function Month({ month, plan }: { month: number; plan: Plan }) {
-  const texts = useTexts()
-  const formats = useDayFormats()
+export function Month({ month: index, plan }: { month: number; plan: Plan }) {
+  const { t } = useTranslation()
+  const format = useFormats()
+  const { year, month } = monthOf(index)
   const headingId = useId()
   const [active, setActive] = useState<string | null>(null)
-  const entries = plan.entries.filter((entry) => monthIndex(entry.date) === month)
+  const entries = plan.entries.filter((entry) => monthIndex(entry.date) === index)
   return (
-    <section className="cal-a-month" aria-labelledby={headingId}>
+    <section className="calendar-month" aria-labelledby={headingId}>
       <h2 id={headingId}>
-        <span>{formats.month(month)}</span> {monthOf(month).year}
+        <span>{format.months(month, month)}</span> {year}
       </h2>
-      <Grid month={month} plan={plan} entries={entries} active={active} onActive={setActive} />
+      <Grid month={index} plan={plan} entries={entries} active={active} onActive={setActive} />
       {entries.length > 0 ? (
-        <ul className="cal-a-list">
+        <ul className="calendar-list">
           {entries.map((entry) => (
             <Row key={entryKey(entry)} entry={entry} plan={plan} isActive={entry.date === active} onActive={setActive} />
           ))}
         </ul>
       ) : (
-        <p className="cal-a-list cal-a-none">{texts.noDeadlines}</p>
+        <p className="calendar-list calendar-none">{t('calendar.noDeadlines')}</p>
       )}
     </section>
   )

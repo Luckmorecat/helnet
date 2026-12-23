@@ -1,114 +1,128 @@
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { FIRST_YEAR, yearOf } from '../../shared/dates'
-import { deadlinesInYear } from '../../shared/deadlines'
-import { buildIcs, type IcsText } from '../../shared/ics'
-import { calendarOf, type CalendarEntry, type DeadlineStatus } from '../../shared/ledger'
+import { calendarOf, nextDeadline } from '../../shared/ledger'
+import { Month } from '../calendar/Month'
+import {
+  clampStart,
+  homeStart,
+  homeYear,
+  isShown,
+  mainYear,
+  monthIndex,
+  monthOf,
+  range,
+  SHOWN,
+  stripMonths,
+  yearsShown,
+} from '../calendar/months'
+import { NextDue } from '../calendar/NextDue'
+import { planOf } from '../calendar/plan'
+import { YearStrip } from '../calendar/YearStrip'
 import { Icon } from '../components/icons'
-import { downloadFile } from '../download'
 import { useFormats } from '../format'
-import { quarterHref } from '../router'
 import { useStore } from '../store'
-
-const TONES: Record<DeadlineStatus, string> = {
-  upcoming: 'info',
-  overdue: 'danger',
-  done: 'good',
-  untracked: 'neutral',
-}
-
-function Entry({ entry }: { entry: CalendarEntry }) {
-  const { t } = useTranslation()
-  const format = useFormats()
-  const { amount, owed, status } = entry
-  const isOpen = status === 'upcoming' || status === 'overdue'
-  let remark: string | null = null
-  if (entry.covered) remark = t('calendar.covered')
-  else if (amount !== null && entry.kind === 'declaration') remark = t('calendar.toDeclare')
-  else if (isOpen && amount !== null && owed !== null && owed !== amount) remark = t('calendar.owed', { amount: format.money(owed) })
-  else if (entry.provisional && amount !== null) remark = t('calendar.provisional')
-  return (
-    <li className={status}>
-      <time dateTime={entry.date}>{format.dayMonth(entry.date)}</time>
-      <div className="deadline-main">
-        <a href={quarterHref(entry)}>{t(`deadline.${entry.kind}`)}</a>
-        <span className="muted">{t('calendar.forQuarter', { quarter: entry.quarter, year: entry.year })}</span>
-        {entry.finishBy && isOpen && (
-          <span className="weekend">{t('calendar.finishBy', { date: format.date(entry.finishBy) })}</span>
-        )}
-        {entry.incomplete && <span className="incomplete">{t('calendar.incomplete')}</span>}
-      </div>
-      <div className="deadline-amount">
-        <span>{amount === null || status === 'untracked' ? '—' : format.money(amount)}</span>
-        {remark && <small className="muted">{remark}</small>}
-      </div>
-      <span className={`tag ${TONES[status]}`}>{t(`deadlineStatus.${status}`)}</span>
-    </li>
-  )
-}
 
 export function CalendarPage() {
   const { t } = useTranslation()
   const format = useFormats()
   const { data, today } = useStore()
-  const currentYear = yearOf(today)
-  const entries = calendarOf(data, currentYear, today)
-  const isCurrentYearSettled = entries.every((e) => e.status === 'done' || e.status === 'untracked')
-  const [year, setYear] = useState(isCurrentYearSettled ? currentYear + 1 : currentYear)
+  const plan = useMemo(() => {
+    const entries = yearsShown(today).flatMap((year) => calendarOf(data, year, today))
+    return planOf(today, entries, nextDeadline(data, today))
+  }, [data, today])
 
-  const download = () => {
-    const text: IcsText = {
-      calendarName: t('calendar.calendarName'),
-      title: ({ kind, quarter, year }) => `${t(`deadline.${kind}`)} ${t('calendar.forQuarter', { quarter, year })}`,
-      description: ({ finishBy }) =>
-        finishBy ? t('calendar.finishBy', { date: format.date(finishBy) }) : t('calendar.calendarName'),
-    }
-    downloadFile(
-      `helnet-${year}.ics`,
-      'text/calendar;charset=utf-8',
-      buildIcs(deadlinesInYear(year), text, new Date()),
-    )
+  const home = homeStart(today, plan.next, plan.due)
+  // null follows `home`, which moves on when the day changes or a missed deadline is dealt with.
+  const [chosenStart, setChosenStart] = useState<number | null>(null)
+  const [chosenYear, setChosenYear] = useState<number | null>(null)
+  const start = chosenStart ?? home
+  const year = chosenYear ?? homeYear(home, plan.due)
+  const panel = useRef<HTMLElement>(null)
+
+  const moveTo = (month: number) => {
+    const moved = clampStart(month, today)
+    setChosenStart(moved === home ? null : moved)
+    // The strip keeps its year while part of the window is in it, so it does not change under the pointer.
+    if (stripMonths(year, moved).every((m) => !isShown(moved, m))) setChosenYear(mainYear(moved))
   }
 
+  const goHome = () => {
+    setChosenStart(null)
+    setChosenYear(null)
+    // The button that was pressed is about to disappear.
+    panel.current?.focus({ preventScroll: true })
+  }
+
+  /** For controls away from the grid: also brings the grid into view. */
+  const show = (month: number) => {
+    // At once, because the button that was pressed may disappear and move the panel.
+    flushSync(() => moveTo(month))
+    if (!panel.current) return
+    panel.current.focus({ preventScroll: true })
+    const { top } = panel.current.getBoundingClientRect()
+    if (top < 0 || top > window.innerHeight / 2) panel.current.scrollIntoView()
+  }
+
+  const isAway = start !== home
+  const name = (index: number) => {
+    const { year, month } = monthOf(index)
+    return `${format.months(month, month)} ${year}`
+  }
+  const nextMonth = plan.next && monthIndex(plan.next.date)
+  const isNextAway = nextMonth !== null && !isShown(home, nextMonth) && !isShown(start, nextMonth)
+
   return (
-    <>
-      <h1>{t('calendar.title')}</h1>
-      <p className="muted lead">{t('calendar.intro', { year })}</p>
-      <section className="panel">
-        <header className="panel-head">
-          <div className="year-switch">
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t('calendar.previousYear')}
-              disabled={year <= FIRST_YEAR}
-              onClick={() => setYear(year - 1)}
-            >
-              <Icon name="left" />
+    <div className="calendar">
+      <header className="calendar-top">
+        <h1>{t('calendar.title')}</h1>
+        <p>
+          <span className="muted">{t('calendar.today')}</span>{' '}
+          <time dateTime={today} aria-current="date">
+            {format.weekdayDate(today)}
+          </time>
+        </p>
+      </header>
+      <NextDue plan={plan} onShow={isNextAway ? () => show(nextMonth) : null} />
+      <section
+        className={isAway ? 'panel calendar-window away' : 'panel calendar-window'}
+        ref={panel}
+        tabIndex={-1}
+        aria-label={t('calendar.title')}
+      >
+        <div className="calendar-controls">
+          <p className="visually-hidden" aria-live="polite">
+            {name(start)} – {name(start + SHOWN - 1)}
+          </p>
+          {isAway && (
+            <button type="button" className="button small" onClick={goHome}>
+              {t('calendar.today')}
             </button>
-            <h2 aria-live="polite">{year}</h2>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t('calendar.nextYear')}
-              disabled={year >= currentYear + 2}
-              onClick={() => setYear(year + 1)}
-            >
-              <Icon name="right" />
-            </button>
-          </div>
-          <button type="button" className="button" onClick={download}>
-            <Icon name="download" />
-            {t('calendar.download', { year })}
+          )}
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t('calendar.previousMonth')}
+            disabled={clampStart(start - 1, today) === start}
+            onClick={() => moveTo(start - 1)}
+          >
+            <Icon name="left" />
           </button>
-        </header>
-        <ol className="deadlines">
-          {calendarOf(data, year, today).map((entry) => (
-            <Entry key={`${entry.date}-${entry.kind}`} entry={entry} />
-          ))}
-        </ol>
-        <p className="muted">{t('calendar.downloadHint')}</p>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t('calendar.nextMonth')}
+            disabled={clampStart(start + 1, today) === start}
+            onClick={() => moveTo(start + 1)}
+          >
+            <Icon name="right" />
+          </button>
+        </div>
+        {range(start, start + SHOWN - 1).map((month) => (
+          <Month key={month} month={month} plan={plan} />
+        ))}
       </section>
-    </>
+      <YearStrip year={year} start={start} plan={plan} onYear={setChosenYear} onPick={show} />
+    </div>
   )
 }

@@ -1,5 +1,5 @@
-import type { CalendarEntry } from '../../../../shared/ledger'
-import { daysBetween } from '../shared'
+import { daysBetween } from '../../shared/dates'
+import type { CalendarEntry } from '../../shared/ledger'
 
 /** `weekend` is the official date of the next deadline when the Friday before it is the day to act on. */
 export type MarkKind = 'due' | 'weekend' | 'late' | 'done' | 'later' | 'untracked'
@@ -42,3 +42,7 @@ export function markOf(entry: CalendarEntry, { due, dueDay }: Plan): MarkKind {
   if (entry.status === 'upcoming') return entry !== due ? 'later' : entry.date === dueDay ? 'due' : 'weekend'
   return entry.status
 }
+
+export const entryKey = ({ date, kind }: CalendarEntry): string => `${date}-${kind}`
+
+export const dayOf = (iso: string): string => String(Number(iso.slice(8)))

@@ -88,6 +88,15 @@ a {
   font-weight: 650;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .icon {
   width: 20px;
   height: 20px;
@@ -795,43 +804,618 @@ tbody th {
   gap: 8px;
 }
 
-.deadlines > li {
+.calendar {
+  --calendar-day: 38px;
+  /* Room under each week for a word such as "Today". */
+  --calendar-word: 20px;
+  --calendar-run: #fdeebf;
+  --calendar-run-far: #fef6df;
+  --calendar-run-late: #fbdcd8;
+  --calendar-past: #69758a;
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr) auto 120px;
-  align-items: center;
-  gap: 4px 16px;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
+  gap: 20px;
+  /* Marks are white on colour, which would vanish on paper without it. */
+  print-color-adjust: exact;
 }
 
-.deadlines time {
+.calendar-money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.calendar-quarter {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.calendar-note {
+  color: var(--warning);
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+}
+
+.calendar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.calendar-top time {
   font-weight: 600;
 }
 
-.deadlines > li.done time,
-.deadlines > li.untracked time {
+/* The next deadline in words */
+
+.calendar-next {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 40px;
+}
+
+.calendar-when h2 {
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 450;
+}
+
+.calendar-count {
+  display: block;
+  color: var(--ink);
+  font-size: 2.5rem;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-count::first-letter {
+  text-transform: uppercase;
+}
+
+.calendar-next.late h2,
+.calendar-next.late .calendar-count,
+.calendar-late-text {
+  color: var(--danger);
+}
+
+.calendar-what {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.calendar-what .link-button {
+  min-height: 44px;
+}
+
+.calendar-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.calendar-title .calendar-quarter {
+  font-weight: 450;
+}
+
+.calendar-date {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-date::first-letter {
+  text-transform: uppercase;
+}
+
+.calendar-date.due {
+  background: var(--gold);
+}
+
+.calendar-date.late {
+  background: var(--danger);
+  color: #fff;
+}
+
+.calendar-pay {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.calendar-pay p {
+  display: grid;
+  text-align: right;
+}
+
+.calendar-pay .calendar-money {
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.calendar-pay .muted {
+  font-size: 0.9375rem;
+}
+
+.calendar-pay .button {
+  padding-right: 10px;
+  white-space: nowrap;
+}
+
+.calendar-also {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.calendar-also li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.calendar-settled {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.calendar-settled .icon {
+  color: var(--good);
+}
+
+/* Three months */
+
+.calendar-window {
+  position: relative;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto auto 1fr;
+  gap: 0 36px;
+  padding: 16px 24px 20px;
+  scroll-margin-top: 12px;
+}
+
+.calendar-controls {
+  position: absolute;
+  top: 16px;
+  right: 24px;
+  display: flex;
+  gap: 4px;
+}
+
+.calendar-controls .button {
+  min-height: 44px;
+  padding-inline: 10px;
+}
+
+.calendar-controls .icon-button {
+  border: 1px solid var(--line);
+}
+
+.calendar .icon-button {
+  width: 44px;
+  height: 44px;
+}
+
+/* The rows are shared, so weekdays, weeks and lists line up across months of four, five and six weeks. */
+.calendar-month {
+  display: grid;
+  grid-row: 1 / span 3;
+  grid-template-rows: subgrid;
+}
+
+.calendar-month h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 450;
+  color: var(--muted);
+}
+
+.calendar-month h2 span {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.calendar-month h2 span::first-letter,
+.calendar-strip-name span::first-letter {
+  text-transform: uppercase;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-content: start;
+  margin: 0 -4px;
+  isolation: isolate;
+}
+
+.calendar-weekday {
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.calendar-day {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  height: calc(var(--calendar-day) + var(--calendar-word));
+}
+
+.calendar-day.weekend {
+  color: var(--muted);
+}
+
+.calendar-day.past {
+  color: var(--calendar-past);
+}
+
+/* The runway: the days between today and the deadline as one band. It is cut straight where it goes on in the next
+   week or month and hidden behind the day where it really starts or ends. */
+.calendar-day.run::before,
+.calendar-day.rest::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: var(--calendar-day);
+  background: var(--calendar-run);
+}
+
+.calendar-day.far::before,
+.calendar-day.rest::before {
+  background: var(--calendar-run-far);
+}
+
+.calendar-day.late::before {
+  background: var(--calendar-run-late);
+}
+
+.calendar-day.run {
+  color: var(--ink);
+}
+
+.calendar-day.from::before {
+  left: 50%;
+}
+
+.calendar-day.to::before {
+  right: 50%;
+}
+
+.calendar-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, var(--calendar-day));
+  height: var(--calendar-day);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-mark.later {
+  box-shadow: inset 0 0 0 1.5px #7c93b7;
+  background: var(--surface);
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.calendar-mark.weekend {
+  box-shadow: inset 0 0 0 2px #a87600;
+  background: var(--calendar-run);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.calendar-mark.done {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.calendar-mark.untracked {
+  border: 1px dashed #b4c0d1;
+}
+
+.calendar-mark.due {
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.calendar-mark.late {
+  background: var(--danger);
+  color: #fff;
+  font-weight: 700;
+}
+
+.calendar-mark.today {
+  background: var(--navy);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Due today: the gold day in a navy frame. */
+.calendar-mark.today.due {
+  background: var(--gold);
+  box-shadow: inset 0 0 0 4px var(--navy);
+  color: var(--ink);
+}
+
+.calendar-mark.active {
+  outline: 2px solid var(--navy-soft);
+  outline-offset: 2px;
+}
+
+.calendar-mark .icon,
+.calendar-mark-alert {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.calendar-mark .icon {
+  color: var(--good);
+  stroke-width: 3;
+}
+
+.calendar-mark-alert {
+  box-shadow: 0 0 0 1.5px var(--danger);
+  color: var(--danger);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.calendar-word {
+  position: absolute;
+  top: var(--calendar-day);
+  left: 50%;
+  translate: -50%;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: var(--calendar-word);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.calendar-word.today {
+  color: var(--navy);
+}
+
+.calendar-day.first .calendar-word {
+  left: 4px;
+  translate: none;
+}
+
+.calendar-day.last .calendar-word {
+  right: 4px;
+  left: auto;
+  translate: none;
+}
+
+/* The deadlines of a month in words */
+
+.calendar-list {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.calendar-none {
+  padding-top: 20px;
+  color: var(--muted);
+}
+
+.calendar-row {
+  display: grid;
+  grid-template-columns: var(--calendar-day) minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 8px;
+  border-radius: 10px;
+  line-height: 1.35;
+}
+
+.calendar-row.active {
+  background: #f4f7fb;
+}
+
+.calendar-row a {
+  font-weight: 550;
+}
+
+.calendar-row-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.calendar-row-facts .calendar-money {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.calendar-row.done,
+.calendar-row.untracked {
+  color: var(--muted);
+}
+
+.calendar-row.done a,
+.calendar-row.untracked a {
   color: var(--muted);
   font-weight: 450;
 }
 
-.deadlines .tag {
-  justify-self: end;
+.calendar-row.done .calendar-money {
+  color: var(--muted);
+  font-weight: 450;
 }
 
-.deadline-main {
+.calendar-row.done .calendar-status {
+  color: var(--good);
+}
+
+.calendar-row.overdue .calendar-status {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* The year */
+
+.calendar-year header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.calendar-year .year-switch {
+  margin: -4px 0 0 -12px;
+}
+
+.calendar-strip {
   display: grid;
+  grid-template-columns: repeat(var(--calendar-months), minmax(0, 1fr));
+  row-gap: 4px;
 }
 
-.weekend,
-.incomplete {
-  color: var(--warning);
+.calendar-strip li {
+  border: 2px solid transparent;
+  border-inline-width: 0;
+}
+
+/* The frame stays open where the window goes on in the next row. */
+.calendar-strip .shown {
+  border-color: var(--navy-soft);
+}
+
+.calendar-strip .from {
+  border-left-width: 2px;
+  border-radius: 12px 0 0 12px;
+}
+
+.calendar-strip .to {
+  border-right-width: 2px;
+  border-radius: 0 12px 12px 0;
+}
+
+.calendar-strip button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.calendar-strip button:hover {
+  background: var(--page);
+}
+
+.calendar-strip-name > span {
+  display: inline-block;
+}
+
+.calendar-strip-name {
+  padding: 1px 8px;
+  border-radius: 7px;
   font-size: 0.9375rem;
+  line-height: 22px;
+  white-space: nowrap;
 }
 
-.deadline-amount {
-  display: grid;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.calendar-strip .other-year .calendar-strip-name {
+  padding-inline: 3px;
+  font-size: 0.8125rem;
+}
+
+.calendar-strip .past .calendar-strip-name {
+  color: var(--muted);
+}
+
+.calendar-strip .current .calendar-strip-name {
+  background: var(--navy);
+  color: #fff;
+  font-weight: 600;
+}
+
+.calendar-strip-marks {
+  --calendar-day: 26px;
+  display: flex;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+.calendar-strip-marks .calendar-mark {
+  width: var(--calendar-day);
+  border-radius: 7px;
+}
+
+.calendar-strip-marks .done,
+.calendar-strip-marks .untracked {
+  border: 0;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.calendar-strip-marks .done .calendar-mark-day,
+.calendar-strip-marks .calendar-mark-alert {
+  display: none;
+}
+
+.calendar-strip-marks .calendar-mark .icon {
+  position: static;
+  width: 18px;
+  height: 18px;
+  background: none;
+  stroke-width: 2.4;
+}
+
+.calendar-year footer {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.calendar-year footer .button {
+  flex: none;
+}
+
+.calendar-year footer .muted {
+  font-size: 0.9375rem;
 }
 
 /* Forms */
@@ -970,6 +1554,57 @@ dialog::backdrop {
 
 dialog > .error {
   margin-bottom: 12px;
+}
+
+/* No room for "Today" beside a month name, so the names move down and the arrows stay where they are. */
+@media (max-width: 1151px) {
+  .calendar-window.away {
+    padding-top: 64px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .calendar-strip {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1000px) {
+  .calendar-next {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px 32px;
+  }
+
+  .calendar-when {
+    grid-row: span 2;
+    align-self: start;
+  }
+
+  .calendar-pay {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+
+  .calendar-pay p {
+    text-align: left;
+  }
+
+  .calendar-window {
+    column-gap: 24px;
+    padding-inline: 20px;
+  }
+
+  .calendar-controls {
+    right: 20px;
+  }
+}
+
+/* Here the arrows, too, would lie over a long month name. */
+@media (max-width: 880px) {
+  .calendar-window {
+    padding-top: 64px;
+  }
 }
 
 @media (max-width: 760px) {
@@ -1115,21 +1750,59 @@ dialog > .error {
     grid-column: 1 / -1;
   }
 
-  .deadlines > li {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .calendar {
+    gap: 16px;
   }
 
-  .deadlines .tag {
-    grid-column: 2;
-    grid-row: 1;
+  .calendar-next {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
 
-  .deadline-main {
-    grid-column: 1;
+  .calendar-when {
+    grid-row: auto;
   }
 
-  .deadline-amount {
-    grid-column: 2;
-    align-self: start;
+  .calendar-count {
+    font-size: 2.125rem;
+  }
+
+  .calendar-pay {
+    margin-top: 4px;
+  }
+
+  .calendar-window {
+    grid-template: none / minmax(0, 1fr);
+    row-gap: 28px;
+    padding: 12px 16px 16px;
+  }
+
+  .calendar-controls {
+    top: 12px;
+    right: 16px;
+  }
+
+  .calendar-window.away {
+    padding-top: 56px;
+  }
+
+  .calendar-month {
+    grid-row: auto;
+    grid-template-rows: none;
+  }
+
+  .calendar-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .calendar-year footer {
+    display: grid;
+    justify-items: start;
+  }
+}
+
+@media (max-width: 380px) {
+  .calendar-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

@@ -9,6 +9,8 @@ export const FIRST_YEAR = 2025
 export const FIRST_DATE = '2025-01-01'
 export const LAST_YEAR = 2100
 
+const DAY_MS = 86_400_000
+
 // "Europe/Kiev" is the older alias of "Europe/Kyiv" and is known to every runtime.
 const kyivDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Kiev',
@@ -36,6 +38,10 @@ export function addDays(iso: string, days: number): string {
   date.setUTCDate(date.getUTCDate() + days)
   return toIso(date)
 }
+
+/** Whole days from one date to another; negative when the second is earlier. */
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / DAY_MS)
 
 export const weekday = (iso: string): number => toUtc(iso).getUTCDay()
 

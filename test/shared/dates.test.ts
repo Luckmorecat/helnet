@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, isIsoDate, kyivToday, quarterEnd, quarterOf } from '../../src/shared/dates'
+import { addDays, daysBetween, isIsoDate, kyivToday, quarterEnd, quarterOf } from '../../src/shared/dates'
 import { deadlinesInYear, deadlinesOf } from '../../src/shared/deadlines'
 
 describe('dates', () => {
@@ -18,6 +18,11 @@ describe('dates', () => {
     expect(quarterOf('2026-10-01')).toEqual({ year: 2026, quarter: 4 })
     expect(quarterEnd(2026, 2)).toBe('2026-06-30')
     expect(addDays('2026-12-31', 40)).toBe('2027-02-09')
+  })
+  it('counts days between dates, also where the clocks change', () => {
+    expect(daysBetween('2026-12-23', '2027-01-20')).toBe(28)
+    expect(daysBetween('2026-10-24', '2026-10-26')).toBe(2)
+    expect(daysBetween('2026-08-14', '2026-08-09')).toBe(-5)
   })
 })
 

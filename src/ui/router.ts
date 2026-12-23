@@ -5,7 +5,7 @@ import type { Quarter } from '../shared/model'
 export type Route =
   | { page: 'quarter'; ref: QuarterRef }
   | { page: 'history' }
-  | { page: 'calendar'; variant: 'a' | 'b' | 'c' | null }
+  | { page: 'calendar' }
   | { page: 'settings'; year: number | null }
 
 export const quarterHref = ({ year, quarter }: QuarterRef) => `#/${year}/${quarter}`
@@ -13,10 +13,7 @@ export const settingsHref = (year: number) => `#/settings/${year}`
 
 export function parseRoute(hash: string, today: string): Route {
   const [first, second] = hash.replace(/^#\/?/, '').split('/')
-  if (first === 'history') return { page: first }
-  if (first === 'calendar') {
-    return { page: first, variant: second === 'a' || second === 'b' || second === 'c' ? second : null }
-  }
+  if (first === 'history' || first === 'calendar') return { page: first }
   if (first === 'settings') return { page: 'settings', year: Number(second) || null }
   const current = quarterOf(today)
   const ref = { year: Number(first), quarter: Number(second) as Quarter }
